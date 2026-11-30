@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>8-Puzzle · Búsqueda informada Greedy</title>
+<style>
+:root{
+  --bg:#0b1020;--panel:#121a33;--panel2:#18223f;--line:#263256;
+  --text:#e7ebf7;--muted:#9aa6c7;--accent:#5b8cff;--accent2:#22d3a6;--warn:#ffb547;
+  --tile:#1f2c55;--tile-text:#ffffff;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--text);line-height:1.6}
+a{color:var(--accent)}
+nav{position:sticky;top:0;z-index:10;background:rgba(11,16,32,.85);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+nav .in{max-width:1100px;margin:auto;display:flex;align-items:center;justify-content:space-between;padding:14px 24px;gap:16px;flex-wrap:wrap}
+nav .logo{font-weight:700;letter-spacing:.3px}
+nav .logo span{color:var(--accent2)}
+nav ul{display:flex;gap:20px;list-style:none;flex-wrap:wrap}
+nav ul a{color:var(--muted);text-decoration:none;font-size:.95rem}
+nav ul a:hover{color:var(--text)}
+header{max-width:1100px;margin:auto;padding:80px 24px 60px;display:grid;grid-template-columns:1.3fr 1fr;gap:48px;align-items:center}
+header h1{font-size:clamp(2rem,4.5vw,3.2rem);line-height:1.15;margin-bottom:16px}
+header h1 em{font-style:normal;color:var(--accent)}
+header p{color:var(--muted);font-size:1.1rem;margin-bottom:24px}
+.btn{display:inline-block;background:var(--accent);color:#fff;border:none;border-radius:10px;padding:12px 20px;font-weight:600;font-size:.95rem;cursor:pointer;text-decoration:none;transition:transform .15s,opacity .15s}
+.btn:hover{transform:translateY(-1px)}
+.btn.sec{background:var(--panel2);border:1px solid var(--line)}
+.btn:disabled{opacity:.4;cursor:not-allowed;transform:none}
+.authors{margin-top:28px;display:flex;flex-wrap:wrap;gap:8px}
+.chip{background:var(--panel2);border:1px solid var(--line);border-radius:999px;padding:6px 14px;font-size:.88rem;color:var(--muted)}
+.hero-board{justify-self:center}
+section{max-width:1100px;margin:auto;padding:60px 24px}
+section h2{font-size:1.8rem;margin-bottom:8px}
+section .sub{color:var(--muted);margin-bottom:32px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:18px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:24px}
+.card .n{display:inline-grid;place-items:center;width:34px;height:34px;border-radius:10px;background:var(--panel2);color:var(--accent2);font-weight:700;margin-bottom:12px}
+.card h3{margin-bottom:8px;font-size:1.1rem}
+.card p{color:var(--muted);font-size:.95rem}
+code.i{background:var(--panel2);padding:2px 6px;border-radius:6px;font-size:.88em}
+.board{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;background:var(--panel);padding:10px;border-radius:16px;border:1px solid var(--line);width:min(300px,80vw);aspect-ratio:1}
+.tile{display:grid;place-items:center;border-radius:12px;background:var(--tile);color:var(--tile-text);font-weight:700;font-size:clamp(1.4rem,4vw,2rem);transition:background .2s}
+.tile.ok{background:linear-gradient(135deg,#1e6b5a,#22a585)}
+.tile.empty{background:transparent;border:2px dashed var(--line)}
+.demo{display:grid;grid-template-columns:auto 1fr;gap:40px;background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:32px}
+.cases{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:20px}
+.case{background:var(--panel2);border:1px solid var(--line);color:var(--text);border-radius:10px;padding:10px 16px;cursor:pointer;font-size:.92rem;text-align:left}
+.case small{display:block;color:var(--muted);font-family:ui-monospace,monospace;font-size:.78rem}
+.case.on{border-color:var(--accent);background:#1b2a5a}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:20px 0}
+.stat{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:14px}
+.stat b{display:block;font-size:1.6rem}
+.stat span{color:var(--muted);font-size:.82rem}
+.ctrl{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+input[type=range]{flex:1;min-width:140px;accent-color:var(--accent)}
+.custom{display:flex;gap:8px;margin-top:16px;flex-wrap:wrap}
+.custom input{flex:1;min-width:180px;background:var(--panel2);border:1px solid var(--line);color:var(--text);border-radius:10px;padding:10px 12px;font-family:ui-monospace,monospace}
+.msg{margin-top:12px;font-size:.92rem;color:var(--warn);min-height:1.4em}
+.stepinfo{color:var(--muted);font-size:.9rem;margin-top:10px}
+.codebox{background:#0a0f1e;border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.codebar{display:flex;justify-content:space-between;align-items:center;padding:10px 16px;background:var(--panel);border-bottom:1px solid var(--line);font-size:.88rem;color:var(--muted)}
+.codebar .acts{display:flex;gap:8px}
+.codebar button,.codebar a{background:var(--panel2);border:1px solid var(--line);color:var(--text);border-radius:8px;padding:6px 12px;cursor:pointer;font-size:.85rem;text-decoration:none}
+pre{margin:0;padding:20px;overflow:auto;max-height:620px;font-family:ui-monospace,"Cascadia Code",Consolas,monospace;font-size:.86rem;line-height:1.55;counter-reset:l}
+pre .ln{display:block}
+pre .ln::before{counter-increment:l;content:counter(l);display:inline-block;width:2.6em;margin-right:1em;text-align:right;color:#3d4a73;user-select:none}
+.k{color:#c792ea}.t{color:#82aaff}.s{color:#c3e88d}.d{color:#f78c6c}.p{color:#89ddff}.f{color:#ffcb6b}
+.soon{text-align:center;padding:48px;border:2px dashed var(--line);border-radius:20px;color:var(--muted)}
+footer{border-top:1px solid var(--line);text-align:center;padding:28px;color:var(--muted);font-size:.88rem}
+@media(max-width:820px){header{grid-template-columns:1fr;padding-top:48px}.demo{grid-template-columns:1fr;justify-items:center}.demo>div{width:100%}}
+</style>
+</head>
+<body>
+
+<nav><div class="in">
+  <div class="logo">8-Puzzle <span>IA</span></div>
+  <ul>
+    <li><a href="#problema">Problema</a></li>
+    <li><a href="#greedy">Greedy</a></li>
+    <li><a href="#demo">Demo</a></li>
+    <li><a href="#codigo">Código</a></li>
+    <li><a href="#astar">A*</a></li>
+  </ul>
+</div></nav>
+
+<header>
+  <div>
+    <h1>Resolviendo el <em>8-Puzzle</em> con búsqueda informada Greedy</h1>
+    <p>Proyecto final de Inteligencia Artificial: un agente que ordena el tablero guiado por la distancia Manhattan, siempre expandiendo el estado que parece más cercano a la meta.</p>
+    <a class="btn" href="#demo">Probar la demo</a>
+    <a class="btn sec" href="#codigo">Ver código</a>
+    <div class="authors">
+      <span class="chip">Ruben Carmona Reyes</span>
+      <span class="chip">Istak Xochit González López</span>
+      <span class="chip">Norma Inés Llergo Sánchez</span>
+    </div>
+  </div>
+  <div class="hero-board"><div class="board" id="heroBoard"></div></div>
+</header>
+
+<section id="problema">
+  <h2>El problema</h2>
+  <p class="sub">Un tablero de 3×3 con 8 fichas numeradas y un espacio vacío. Solo se puede deslizar una ficha hacia el vacío.</p>
+  <div class="cards">
+    <div class="card"><div class="n">1</div><h3>Estado</h3><p>Cada tablero se guarda como un vector de 9 números, donde <code class="i">0</code> es el vacío.</p></div>
+    <div class="card"><div class="n">2</div><h3>Meta</h3><p>Llegar a <code class="i">{1,2,3,4,5,6,7,8,0}</code>: fichas en orden y el vacío abajo a la derecha.</p></div>
+    <div class="card"><div class="n">3</div><h3>Acciones</h3><p>Mover el vacío arriba, abajo, izquierda o derecha, siempre que no se salga del tablero.</p></div>
+    <div class="card"><div class="n">4</div><h3>¿Tiene solución?</h3><p>Se cuentan las <b>inversiones</b> (pares de fichas en orden invertido). Si el total es par, el tablero se puede resolver.</p></div>
+  </div>
+</section>
+
+<section id="greedy">
+  <h2>Cómo funciona Greedy</h2>
+  <p class="sub">Búsqueda "primero el mejor": solo mira qué tan lejos parece estar la meta, sin importar el camino recorrido.</p>
+  <div class="cards">
+    <div class="card"><div class="n">h</div><h3>Heurística Manhattan</h3><p>Para cada ficha se suma cuántas filas y columnas está de su lugar correcto. Si <code class="i">h = 0</code>, llegamos a la meta.</p></div>
+    <div class="card"><div class="n">PQ</div><h3>Cola de prioridad</h3><p>Los estados se ordenan por <code class="i">h</code>. Siempre se saca primero el de menor heurística.</p></div>
+    <div class="card"><div class="n">✓</div><h3>Visitados</h3><p>Un <code class="i">set</code> evita volver a meter estados repetidos y caer en ciclos.</p></div>
+    <div class="card"><div class="n">!</div><h3>Ventaja y límite</h3><p>Es rápido y explora pocos nodos, pero <b>no garantiza</b> el camino más corto. Para eso está A*.</p></div>
+  </div>
+</section>
+
+<section id="demo">
+  <h2>Demo interactiva</h2>
+  <p class="sub">Elige un caso de prueba, ejecuta Greedy y recorre la solución paso a paso. Usa la misma lógica que el programa en C++.</p>
+  <div class="demo">
+    <div>
+      <div class="board" id="board"></div>
+      <div class="stepinfo" id="stepinfo"></div>
+    </div>
+    <div>
+      <div class="cases" id="cases"></div>
+      <div class="ctrl">
+        <button class="btn" id="run">Ejecutar Greedy</button>
+      </div>
+      <div class="stats">
+        <div class="stat"><b id="sMov">–</b><span>Movimientos</span></div>
+        <div class="stat"><b id="sExp">–</b><span>Nodos explorados</span></div>
+        <div class="stat"><b id="sH">–</b><span>h inicial</span></div>
+      </div>
+      <div class="ctrl">
+        <button class="btn sec" id="prev" disabled>◀</button>
+        <button class="btn sec" id="play" disabled>▶ Reproducir</button>
+        <button class="btn sec" id="next" disabled>▶</button>
+        <input type="range" id="slider" min="0" max="0" value="0" disabled>
+      </div>
+      <div class="custom">
+        <input id="customIn" placeholder="Caso propio: 1,2,3,4,0,6,7,5,8">
+        <button class="btn sec" id="customBtn">Cargar</button>
+      </div>
+      <div class="msg" id="msg"></div>
+    </div>
+  </div>
+</section>
+
+<section id="codigo">
+  <h2>Código fuente</h2>
+  <p class="sub">Implementación en C++. Al ejecutarlo se elige el caso de prueba desde un menú.</p>
+  <div class="codebox">
+    <div class="codebar">
+      <span>ProyectoFinal_IA.cpp</span>
+      <div class="acts">
+        <button id="copy">Copiar</button>
+        <a id="download" download="ProyectoFinal_IA.cpp">Descargar</a>
+      </div>
+    </div>
+    <pre id="code"></pre>
+  </div>
+</section>
+
+<section id="astar">
+  <h2>A*</h2>
+  <div class="soon">Próximamente: búsqueda A* con <code class="i">f(n) = g(n) + h(n)</code> y comparación contra Greedy.</div>
+</section>
+
+<footer>Proyecto Final · Inteligencia Artificial · Carmona Reyes, González López, Llergo Sánchez</footer>
+
+<script type="text/plain" id="src">#include <bits/stdc++.h>
+using namespace std;
+
+vector<int> nodometa = {1,2,3,4,5,6,7,8,0};
+
+bool posible(vector<int>& numero);
+int heuristica(vector<int>& numero);
+vector<vector<int>> nodosadyacentes(vector<int>& numero);
+void imprimir(vector<int>& numero);
+void greedy(vector<int> nodoinicial);
+
+int main(){
+    cout<<"Autores: "<<endl<<"Ruben Carmona Reyes"<<endl<<"Istak Xochit González López"<<endl<<"Norma Inés Llergo Sánchez";
+    cout<<"\nProyecto de IA aplicando búsqueda informada Greedy\n";
+    vector<int> nodoinicial1 = {1,2,3,0,4,6,7,5,8};
+    vector<int> nodoinicial2 = {7,1,4,2,0,8,5,3,6};
+    vector<int> nodoinicial3 = {0,1,3,4,2,5,7,8,6};
+    int opcion;
+    cout<<"\nSelecciona un caso de prueba:\n";
+    cout<<"1. Caso 1\n2. Caso 2\n3. Caso 3\n";
+    cout<<"Opcion: ";
+    cin>>opcion;
+    switch(opcion){
+        case 1: greedy(nodoinicial1); break;
+        case 2: greedy(nodoinicial2); break;
+        case 3: greedy(nodoinicial3); break;
+        default: cout<<"Opcion no valida"<<endl;
+    }
+    return 0;
+}
+
+bool posible(vector<int>& numero){
+    int total = 0;
+    for(int i = 0; i < 9; i++){
+        if(numero[i] == 0) continue;
+        for(int j = i + 1; j < 9; j++){
+            if(numero[j] != 0 && numero[i] > numero[j]) total++;
+        }
+    }
+    return (total%2 == 0);
+}
+
+int heuristica(vector<int>& numero){
+    int heurist = 0;
+    for(int i = 0; i < 9; i++){
+        int valor = numero[i];
+        if(valor == 0) continue;
+        int filact = i/3, columnactual = i%3;
+        int filameta = (valor-1)/3, colmeta = (valor-1)%3;
+        heurist += abs(filact - filameta) + abs(columnactual - colmeta);
+    }
+    return heurist;
+}
+
+vector<vector<int>> nodosadyacentes(vector<int>& numero){
+    vector<vector<int>> adyacentes;
+    int vacio = find(numero.begin(), numero.end(), 0) - numero.begin();
+    int fila = vacio/3, columna = vacio%3;
+    int movfila[4] = {-1, 1, 0, 0};
+    int movcolumna[4] = {0, 0, -1, 1};
+    for(int i = 0; i < 4; i++){
+        int nuevafila = fila + movfila[i];
+        int nuevacolumna = columna + movcolumna[i];
+        if(nuevafila >= 0 && nuevafila < 3 && nuevacolumna >= 0 && nuevacolumna < 3){
+            vector<int> nuevo = numero;
+            swap(nuevo[vacio], nuevo[nuevafila*3 + nuevacolumna]);
+            adyacentes.push_back(nuevo);
+        }
+    }
+    return adyacentes;
+}
+
+void imprimir(vector<int>& numero){
+    for(int i = 0; i < 9; i++){
+        if(numero[i] == 0) cout<<"  ";
+        else cout<<numero[i]<<" ";
+        if(i%3 == 2) cout<<endl;
+    }
+}
+
+void greedy(vector<int> nodoinicial){
+    cout<<"\nEstado inicial:\n";
+    imprimir(nodoinicial);
+    if(!posible(nodoinicial)){
+        cout<<"No es posible resolver este caso"<<endl;
+        return;
+    }
+    using Estado = tuple<int, int, vector<int>>;
+    priority_queue<Estado, vector<Estado>, greater<Estado>> pq;
+    set<vector<int>> visitado;
+    map<vector<int>, int> distancia;
+    pq.push(Estado(heuristica(nodoinicial), 0, nodoinicial));
+    visitado.insert(nodoinicial);
+    distancia[nodoinicial] = 0;
+    int explorados = 0;
+    while(!pq.empty()){
+        Estado tope = pq.top();
+        pq.pop();
+        int h = get<0>(tope);
+        int g = get<1>(tope);
+        vector<int> actual = get<2>(tope);
+        explorados++;
+        if(h == 0){
+            cout<<"\nMovimientos de solucion: "<<g<<endl;
+            cout<<"Nodos explorados: "<<explorados<<endl;
+            return;
+        }
+        for(vector<int> adyacente : nodosadyacentes(actual)){
+            if(visitado.find(adyacente) == visitado.end()){
+                visitado.insert(adyacente);
+                distancia[adyacente] = g + 1;
+                pq.push(make_tuple(heuristica(adyacente), g + 1, adyacente));
+            }
+        }
+    }
+}
+</script>
+
+<script>
+const CASOS=[
+  {nombre:"Caso 1",estado:[1,2,3,0,4,6,7,5,8]},
+  {nombre:"Caso 2",estado:[7,1,4,2,0,8,5,3,6]},
+  {nombre:"Caso 3",estado:[0,1,3,4,2,5,7,8,6]}
+];
+const META=[1,2,3,4,5,6,7,8,0];
+
+function posible(a){let t=0;for(let i=0;i<9;i++){if(!a[i])continue;for(let j=i+1;j<9;j++)if(a[j]&&a[i]>a[j])t++;}return t%2===0;}
+function heuristica(a){let h=0;for(let i=0;i<9;i++){const v=a[i];if(!v)continue;h+=Math.abs(Math.floor(i/3)-Math.floor((v-1)/3))+Math.abs(i%3-(v-1)%3);}return h;}
+function adyacentes(a){const r=[],z=a.indexOf(0),f=Math.floor(z/3),c=z%3,df=[-1,1,0,0],dc=[0,0,-1,1];
+  for(let i=0;i<4;i++){const nf=f+df[i],nc=c+dc[i];if(nf>=0&&nf<3&&nc>=0&&nc<3){const n=a.slice();[n[z],n[nf*3+nc]]=[n[nf*3+nc],n[z]];r.push(n);}}return r;}
+function menor(x,y){if(x[0]!==y[0])return x[0]<y[0];if(x[1]!==y[1])return x[1]<y[1];for(let i=0;i<9;i++)if(x[2][i]!==y[2][i])return x[2][i]<y[2][i];return false;}
+class PQ{constructor(){this.h=[];}get size(){return this.h.length;}
+  push(v){const h=this.h;h.push(v);let i=h.length-1;while(i>0){const p=(i-1)>>1;if(menor(h[i],h[p])){[h[i],h[p]]=[h[p],h[i]];i=p;}else break;}}
+  pop(){const h=this.h,top=h[0],last=h.pop();if(h.length){h[0]=last;let i=0;for(;;){const l=2*i+1,r=l+1;let m=i;if(l<h.length&&menor(h[l],h[m]))m=l;if(r<h.length&&menor(h[r],h[m]))m=r;if(m===i)break;[h[i],h[m]]=[h[m],h[i]];i=m;}}return top;}}
+function greedy(ini){
+  if(!posible(ini))return null;
+  const pq=new PQ(),padre=new Map(),k=a=>a.join("");
+  pq.push([heuristica(ini),0,ini]);padre.set(k(ini),null);let explorados=0;
+  while(pq.size){const [h,g,act]=pq.pop();explorados++;
+    if(h===0){const camino=[];let s=k(act);while(s!==null){camino.push(s.split("").map(Number));s=padre.get(s);}camino.reverse();return{movimientos:g,explorados,camino};}
+    for(const ad of adyacentes(act)){const ka=k(ad);if(!padre.has(ka)){padre.set(ka,k(act));pq.push([heuristica(ad),g+1,ad]);}}}
+  return null;
+}
+
+function pintar(el,a){el.innerHTML="";a.forEach((v,i)=>{const d=document.createElement("div");d.className="tile"+(v===0?" empty":(v===META[i]?" ok":""));d.textContent=v||"";el.appendChild(d);});}
+
+const $=id=>document.getElementById(id);
+let actual=CASOS[0].estado,camino=[],paso=0,timer=null;
+
+function msg(t){$("msg").textContent=t||"";}
+function info(){$("stepinfo").textContent=camino.length?`Paso ${paso} de ${camino.length-1} · h = ${heuristica(camino[paso])}`:`h = ${heuristica(actual)}`;}
+function ctrls(on){["prev","next","play","slider"].forEach(i=>$(i).disabled=!on);}
+function detener(){clearInterval(timer);timer=null;$("play").textContent="▶ Reproducir";}
+function cargar(est){detener();actual=est;camino=[];paso=0;pintar($("board"),est);$("sMov").textContent="–";$("sExp").textContent="–";$("sH").textContent=heuristica(est);ctrls(false);info();msg(posible(est)?"":"Este tablero no tiene solución (número impar de inversiones).");}
+function irA(p){paso=Math.max(0,Math.min(camino.length-1,p));$("slider").value=paso;pintar($("board"),camino[paso]);info();}
+
+CASOS.forEach((c,i)=>{const b=document.createElement("button");b.className="case"+(i===0?" on":"");b.innerHTML=`${c.nombre}<small>{${c.estado.join(",")}}</small>`;
+  b.onclick=()=>{document.querySelectorAll(".case").forEach(x=>x.classList.remove("on"));b.classList.add("on");cargar(c.estado);};$("cases").appendChild(b);});
+
+$("run").onclick=()=>{const r=greedy(actual);if(!r){msg("Este tablero no tiene solución (número impar de inversiones).");return;}
+  camino=r.camino;$("sMov").textContent=r.movimientos;$("sExp").textContent=r.explorados;$("slider").max=camino.length-1;ctrls(true);irA(0);msg("");};
+$("prev").onclick=()=>{detener();irA(paso-1);};
+$("next").onclick=()=>{detener();irA(paso+1);};
+$("slider").oninput=e=>{detener();irA(+e.target.value);};
+$("play").onclick=()=>{if(timer){detener();return;}if(paso>=camino.length-1)irA(0);$("play").textContent="❚❚ Pausa";
+  timer=setInterval(()=>{if(paso>=camino.length-1){detener();return;}irA(paso+1);},350);};
+$("customBtn").onclick=()=>{const v=$("customIn").value.split(/[\s,]+/).filter(Boolean).map(Number);
+  if(v.length!==9||[...v].sort().join("")!=="012345678"){msg("Escribe los números del 0 al 8, sin repetir, separados por comas.");return;}
+  document.querySelectorAll(".case").forEach(x=>x.classList.remove("on"));cargar(v);};
+
+const src=$("src").textContent.replace(/^\n/,"");
+const esc=s=>s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+const re=/(#include.*)|("(?:[^"\\]|\\.)*")|\b(int|bool|void|return|for|if|else|continue|using|namespace|while|switch|case|break|default|auto)\b|\b(vector|tuple|set|map|priority_queue|greater|std|Estado)\b|\b(\d+)\b|\b(cout|cin|endl|swap|find|abs|get|make_tuple|main|posible|heuristica|nodosadyacentes|imprimir|greedy)\b/g;
+function resaltar(line){let out="",last=0,m;re.lastIndex=0;while((m=re.exec(line))){out+=esc(line.slice(last,m.index));const cls=m[1]?"p":m[2]?"s":m[3]?"k":m[4]?"t":m[5]?"d":"f";out+=`<span class="${cls}">${esc(m[0])}</span>`;last=re.lastIndex;}return out+esc(line.slice(last));}
+$("code").innerHTML=src.split("\n").map(l=>`<span class="ln">${resaltar(l)||" "}</span>`).join("");
+$("copy").onclick=()=>{navigator.clipboard.writeText(src).then(()=>{$("copy").textContent="¡Copiado!";setTimeout(()=>$("copy").textContent="Copiar",1500);});};
+$("download").href=URL.createObjectURL(new Blob([src],{type:"text/plain"}));
+
+pintar($("heroBoard"),[7,1,4,2,0,8,5,3,6]);
+cargar(CASOS[0].estado);
+</script>
+</body>
+</html>
