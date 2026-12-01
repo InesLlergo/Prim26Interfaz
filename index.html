@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>8-Puzzle · Búsqueda informada Greedy</title>
+<title>8-Puzzle · Búsqueda informada Greedy y A*</title>
 <style>
 :root{
   --bg:#0b1020;--panel:#121a33;--panel2:#18223f;--line:#263256;
@@ -28,6 +28,7 @@ header p{color:var(--muted);font-size:1.1rem;margin-bottom:24px}
 .btn{display:inline-block;background:var(--accent);color:#fff;border:none;border-radius:10px;padding:12px 20px;font-weight:600;font-size:.95rem;cursor:pointer;text-decoration:none;transition:transform .15s,opacity .15s}
 .btn:hover{transform:translateY(-1px)}
 .btn.sec{background:var(--panel2);border:1px solid var(--line)}
+.btn.astar-btn{background:var(--accent2);color:#0b1020}
 .btn:disabled{opacity:.4;cursor:not-allowed;transform:none}
 .authors{margin-top:28px;display:flex;flex-wrap:wrap;gap:8px}
 .chip{background:var(--panel2);border:1px solid var(--line);border-radius:999px;padding:6px 14px;font-size:.88rem;color:var(--muted)}
@@ -35,9 +36,9 @@ header p{color:var(--muted);font-size:1.1rem;margin-bottom:24px}
 section{max-width:1100px;margin:auto;padding:60px 24px}
 section h2{font-size:1.8rem;margin-bottom:8px}
 section .sub{color:var(--muted);margin-bottom:32px}
-.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:18px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:18px;margin-bottom:32px}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:24px}
-.card .n{display:inline-grid;place-items:center;width:34px;height:34px;border-radius:10px;background:var(--panel2);color:var(--accent2);font-weight:700;margin-bottom:12px}
+.card .n{display:inline-grid;place-items:center;min-width:34px;height:34px;padding:0 8px;border-radius:10px;background:var(--panel2);color:var(--accent2);font-weight:700;margin-bottom:12px}
 .card h3{margin-bottom:8px;font-size:1.1rem}
 .card p{color:var(--muted);font-size:.95rem}
 code.i{background:var(--panel2);padding:2px 6px;border-radius:6px;font-size:.88em}
@@ -45,11 +46,12 @@ code.i{background:var(--panel2);padding:2px 6px;border-radius:6px;font-size:.88e
 .tile{display:grid;place-items:center;border-radius:12px;background:var(--tile);color:var(--tile-text);font-weight:700;font-size:clamp(1.4rem,4vw,2rem);transition:background .2s}
 .tile.ok{background:linear-gradient(135deg,#1e6b5a,#22a585)}
 .tile.empty{background:transparent;border:2px dashed var(--line)}
-.demo{display:grid;grid-template-columns:auto 1fr;gap:40px;background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:32px}
+.demo{display:grid;grid-template-columns:auto 1fr;gap:40px;background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:32px;margin-bottom:32px}
 .cases{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:20px}
 .case{background:var(--panel2);border:1px solid var(--line);color:var(--text);border-radius:10px;padding:10px 16px;cursor:pointer;font-size:.92rem;text-align:left}
 .case small{display:block;color:var(--muted);font-family:ui-monospace,monospace;font-size:.78rem}
 .case.on{border-color:var(--accent);background:#1b2a5a}
+.case.on-astar{border-color:var(--accent2);background:#123836}
 .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:20px 0}
 .stat{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:14px}
 .stat b{display:block;font-size:1.6rem}
@@ -68,7 +70,11 @@ pre{margin:0;padding:20px;overflow:auto;max-height:620px;font-family:ui-monospac
 pre .ln{display:block}
 pre .ln::before{counter-increment:l;content:counter(l);display:inline-block;width:2.6em;margin-right:1em;text-align:right;color:#3d4a73;user-select:none}
 .k{color:#c792ea}.t{color:#82aaff}.s{color:#c3e88d}.d{color:#f78c6c}.p{color:#89ddff}.f{color:#ffcb6b}
-.soon{text-align:center;padding:48px;border:2px dashed var(--line);border-radius:20px;color:var(--muted)}
+.comp-table{width:100%;border-collapse:collapse;background:var(--panel);border-radius:16px;overflow:hidden;border:1px solid var(--line);margin-bottom:32px}
+.comp-table th,.comp-table td{padding:14px 18px;text-align:left;border-bottom:1px solid var(--line)}
+.comp-table th{background:var(--panel2);color:var(--muted);font-weight:600;font-size:.9rem}
+.comp-table tr:last-child td{border-bottom:none}
+.badge-opt{background:rgba(34,211,166,.15);color:var(--accent2);padding:3px 8px;border-radius:6px;font-size:.8rem;font-weight:600}
 footer{border-top:1px solid var(--line);text-align:center;padding:28px;color:var(--muted);font-size:.88rem}
 @media(max-width:820px){header{grid-template-columns:1fr;padding-top:48px}.demo{grid-template-columns:1fr;justify-items:center}.demo>div{width:100%}}
 </style>
@@ -80,18 +86,18 @@ footer{border-top:1px solid var(--line);text-align:center;padding:28px;color:var
   <ul>
     <li><a href="#problema">Problema</a></li>
     <li><a href="#greedy">Greedy</a></li>
-    <li><a href="#demo">Demo</a></li>
-    <li><a href="#codigo">Código</a></li>
-    <li><a href="#astar">A*</a></li>
+    <li><a href="#demo">Demo Greedy</a></li>
+    <li><a href="#codigo">Código Greedy</a></li>
+    <li><a href="#astar">Búsqueda A*</a></li>
   </ul>
 </div></nav>
 
 <header>
   <div>
-    <h1>Resolviendo el <em>8-Puzzle</em> con búsqueda informada Greedy</h1>
-    <p>Proyecto final de Inteligencia Artificial: un agente que ordena el tablero guiado por la distancia Manhattan, siempre expandiendo el estado que parece más cercano a la meta.</p>
-    <a class="btn" href="#demo">Probar la demo</a>
-    <a class="btn sec" href="#codigo">Ver código</a>
+    <h1>Resolviendo el <em>8-Puzzle</em> con búsqueda informada</h1>
+    <p>Proyecto final de Inteligencia Artificial: comparación entre búsqueda voraz (Greedy) y el algoritmo óptimo A* guiados por la distancia Manhattan.</p>
+    <a class="btn" href="#demo">Probar Greedy</a>
+    <a class="btn astar-btn" href="#astar">Probar A*</a>
     <div class="authors">
       <span class="chip">Ruben Carmona Reyes</span>
       <span class="chip">Istak Xochit González López</span>
@@ -124,8 +130,8 @@ footer{border-top:1px solid var(--line);text-align:center;padding:28px;color:var
 </section>
 
 <section id="demo">
-  <h2>Demo interactiva</h2>
-  <p class="sub">Elige un caso de prueba, ejecuta Greedy y recorre la solución paso a paso. Usa la misma lógica que el programa en C++.</p>
+  <h2>Demo interactiva · Greedy</h2>
+  <p class="sub">Elige un caso de prueba, ejecuta Greedy y recorre la solución paso a paso.</p>
   <div class="demo">
     <div>
       <div class="board" id="board"></div>
@@ -157,14 +163,14 @@ footer{border-top:1px solid var(--line);text-align:center;padding:28px;color:var
 </section>
 
 <section id="codigo">
-  <h2>Código fuente</h2>
-  <p class="sub">Implementación en C++. Al ejecutarlo se elige el caso de prueba desde un menú.</p>
+  <h2>Código fuente · Greedy</h2>
+  <p class="sub">Implementación en C++ usando únicamente la heurística <code class="i">h(n)</code>.</p>
   <div class="codebox">
     <div class="codebar">
-      <span>ProyectoFinal_IA.cpp</span>
+      <span>ProyectoFinal_Greedy.cpp</span>
       <div class="acts">
         <button id="copy">Copiar</button>
-        <a id="download" download="ProyectoFinal_IA.cpp">Descargar</a>
+        <a id="download" download="ProyectoFinal_Greedy.cpp">Descargar</a>
       </div>
     </div>
     <pre id="code"></pre>
@@ -172,8 +178,84 @@ footer{border-top:1px solid var(--line);text-align:center;padding:28px;color:var
 </section>
 
 <section id="astar">
-  <h2>A*</h2>
-  <div class="soon">Próximamente: búsqueda A* con <code class="i">f(n) = g(n) + h(n)</code> y comparación contra Greedy.</div>
+  <h2>Búsqueda informada A*</h2>
+  <p class="sub">Combina el costo real acumulado desde el inicio <code class="i">g(n)</code> con la heurística Manhattan <code class="i">h(n)</code> para garantizar siempre el camino más corto.</p>
+  
+  <div class="cards">
+    <div class="card"><div class="n">f = g+h</div><h3>Función de evaluación</h3><p>Ordena la cola de prioridad usando el costo total estimado <code class="i">f(n) = g(n) + h(n)</code>, evitando desviarse por caminos largos.</p></div>
+    <div class="card"><div class="n">g(n)</div><h3>Costo acumulado</h3><p>Lleva la cuenta exacta de los movimientos realizados desde el tablero inicial hasta el estado actual.</p></div>
+    <div class="card"><div class="n">map</div><h3>Actualización de rutas</h3><p>Reemplaza el <code class="i">set</code> por un mapa <code class="i">costo_g</code>: si se halla una ruta más corta a un estado ya visto, se actualiza su costo.</p></div>
+    <div class="card"><div class="n">★</div><h3>Optimalidad</h3><p>Como la distancia Manhattan es admisible (nunca sobreestima), A* garantiza encontrar el mínimo número de pasos.</p></div>
+  </div>
+
+  <div class="demo">
+    <div>
+      <div class="board" id="boardA"></div>
+      <div class="stepinfo" id="stepinfoA"></div>
+    </div>
+    <div>
+      <div class="cases" id="casesA"></div>
+      <div class="ctrl">
+        <button class="btn astar-btn" id="runA">Ejecutar A*</button>
+      </div>
+      <div class="stats">
+        <div class="stat"><b id="sMovA">–</b><span>Movimientos (Óptimo)</span></div>
+        <div class="stat"><b id="sExpA">–</b><span>Nodos explorados</span></div>
+        <div class="stat"><b id="sFA">–</b><span>f inicial (g+h)</span></div>
+      </div>
+      <div class="ctrl">
+        <button class="btn sec" id="prevA" disabled>◀</button>
+        <button class="btn sec" id="playA" disabled>▶ Reproducir</button>
+        <button class="btn sec" id="nextA" disabled>▶</button>
+        <input type="range" id="sliderA" min="0" max="0" value="0" disabled>
+      </div>
+      <div class="custom">
+        <input id="customInA" placeholder="Caso propio: 1,2,3,4,0,6,7,5,8">
+        <button class="btn sec" id="customBtnA">Cargar</button>
+      </div>
+      <div class="msg" id="msgA"></div>
+    </div>
+  </div>
+
+  <h3 style="margin-bottom:14px">Comparativa directa (Caso actual)</h3>
+  <table class="comp-table">
+    <thead>
+      <tr>
+        <th>Algoritmo</th>
+        <th>Criterio de orden</th>
+        <th>Movimientos encontrados</th>
+        <th>Nodos explorados</th>
+        <th>¿Garantiza óptimo?</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><b>Greedy</b></td>
+        <td><code class="i">f(n) = h(n)</code></td>
+        <td id="cmpGMov">–</td>
+        <td id="cmpGExp">–</td>
+        <td>No (subóptimo)</td>
+      </tr>
+      <tr>
+        <td><b>A* (A-Estrella)</b></td>
+        <td><code class="i">f(n) = g(n) + h(n)</code></td>
+        <td id="cmpAMov">–</td>
+        <td id="cmpAExp">–</td>
+        <td><span class="badge-opt">Sí (Óptimo)</span></td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="codebox">
+    <div class="codebar">
+      <span>ProyectoFinal_AEstrella.cpp</span>
+      <div class="acts">
+        <button id="copyA">Copiar</button>
+        <a id="downloadA" download="ProyectoFinal_AEstrella.cpp">Descargar</a>
+      </div>
+    </div>
+    <pre id="codeA"></pre>
+  </div>
 </section>
 
 <footer>Proyecto Final · Inteligencia Artificial · Carmona Reyes, González López, Llergo Sánchez</footer>
@@ -296,6 +378,132 @@ void greedy(vector<int> nodoinicial){
 }
 </script>
 
+<script type="text/plain" id="srcA">#include <bits/stdc++.h>
+using namespace std;
+
+vector<int> nodometa = {1,2,3,4,5,6,7,8,0};
+
+bool posible(vector<int>& numero);
+int heuristica(vector<int>& numero);
+vector<vector<int>> nodosadyacentes(vector<int>& numero);
+void imprimir(vector<int>& numero);
+void a_estrella(vector<int> nodoinicial);
+
+int main(){
+    cout<<"Autores: "<<endl<<"Ruben Carmona Reyes"<<endl<<"Istak Xochit González López"<<endl<<"Norma Inés Llergo Sánchez";
+    cout<<"\nProyecto de IA aplicando búsqueda informada A*\n";
+    vector<int> nodoinicial1 = {3,4,0,5,8,1,6,7,2};
+    vector<int> nodoinicial2 = {7,1,4,2,0,8,5,3,6};
+    vector<int> nodoinicial3 = {0,1,3,4,2,5,7,8,6};
+    int opcion;
+    cout<<"\nSelecciona un caso de prueba:\n";
+    cout<<"1. Caso 1\n2. Caso 2\n3. Caso 3\n";
+    cout<<"Opcion: ";
+    cin>>opcion;
+    switch(opcion){
+        case 1: a_estrella(nodoinicial1); break;
+        case 2: a_estrella(nodoinicial2); break;
+        case 3: a_estrella(nodoinicial3); break;
+        default: cout<<"Opcion no valida"<<endl;
+    }
+    return 0;
+}
+
+bool posible(vector<int>& numero){
+    int total = 0;
+    for(int i = 0; i < 9; i++){
+        if(numero[i] == 0) continue;
+        for(int j = i + 1; j < 9; j++){
+            if(numero[j] != 0 && numero[i] > numero[j]) total++;
+        }
+    }
+    return (total%2 == 0);
+}
+
+int heuristica(vector<int>& numero){
+    int heurist = 0;
+    for(int i = 0; i < 9; i++){
+        int valor = numero[i];
+        if(valor == 0) continue;
+        int filact = i/3, columnactual = i%3;
+        int filameta = (valor-1)/3, colmeta = (valor-1)%3;
+        heurist += abs(filact - filameta) + abs(columnactual - colmeta);
+    }
+    return heurist;
+}
+
+vector<vector<int>> nodosadyacentes(vector<int>& numero){
+    vector<vector<int>> adyacentes;
+    int vacio = find(numero.begin(), numero.end(), 0) - numero.begin();
+    int fila = vacio/3, columna = vacio%3;
+    int movfila[4] = {-1, 1, 0, 0};
+    int movcolumna[4] = {0, 0, -1, 1};
+    for(int i = 0; i < 4; i++){
+        int nuevafila = fila + movfila[i];
+        int nuevacolumna = columna + movcolumna[i];
+        if(nuevafila >= 0 && nuevafila < 3 && nuevacolumna >= 0 && nuevacolumna < 3){
+            vector<int> nuevo = numero;
+            swap(nuevo[vacio], nuevo[nuevafila*3 + nuevacolumna]);
+            adyacentes.push_back(nuevo);
+        }
+    }
+    return adyacentes;
+}
+
+void imprimir(vector<int>& numero){
+    for(int i = 0; i < 9; i++){
+        if(numero[i] == 0) cout<<"  ";
+        else cout<<numero[i]<<" ";
+        if(i%3 == 2) cout<<endl;
+    }
+}
+
+void a_estrella(vector<int> nodoinicial){
+    cout<<"\nEstado inicial:\n";
+    imprimir(nodoinicial);
+    if(!posible(nodoinicial)){
+        cout<<"No es posible resolver este caso"<<endl;
+        return;
+    }
+    // Estado: tuple<f, g, tablero> donde f = g + h
+    using Estado = tuple<int, int, vector<int>>;
+    priority_queue<Estado, vector<Estado>, greater<Estado>> pq;
+    map<vector<int>, int> costo_g;
+
+    int h_inicial = heuristica(nodoinicial);
+    costo_g[nodoinicial] = 0;
+    pq.push(make_tuple(h_inicial, 0, nodoinicial));
+
+    int explorados = 0;
+    while(!pq.empty()){
+        Estado tope = pq.top();
+        pq.pop();
+
+        int f = get<0>(tope);
+        int g = get<1>(tope);
+        vector<int> actual = get<2>(tope);
+
+        if(g > costo_g[actual]) continue;
+        explorados++;
+
+        if(actual == nodometa){
+            cout<<"\nMovimientos de solucion (optimo): "<<g<<endl;
+            cout<<"Nodos explorados: "<<explorados<<endl;
+            return;
+        }
+
+        for(vector<int> adyacente : nodosadyacentes(actual)){
+            int nuevo_g = g + 1;
+            if(costo_g.find(adyacente) == costo_g.end() || nuevo_g < costo_g[adyacente]){
+                costo_g[adyacente] = nuevo_g;
+                int nuevo_f = nuevo_g + heuristica(adyacente);
+                pq.push(make_tuple(nuevo_f, nuevo_g, adyacente));
+            }
+        }
+    }
+}
+</script>
+
 <script>
 const CASOS=[
   {nombre:"Caso 1",estado:[3,4,0,5,8,1,6,7,2]},
@@ -312,6 +520,7 @@ function menor(x,y){if(x[0]!==y[0])return x[0]<y[0];if(x[1]!==y[1])return x[1]<y
 class PQ{constructor(){this.h=[];}get size(){return this.h.length;}
   push(v){const h=this.h;h.push(v);let i=h.length-1;while(i>0){const p=(i-1)>>1;if(menor(h[i],h[p])){[h[i],h[p]]=[h[p],h[i]];i=p;}else break;}}
   pop(){const h=this.h,top=h[0],last=h.pop();if(h.length){h[0]=last;let i=0;for(;;){const l=2*i+1,r=l+1;let m=i;if(l<h.length&&menor(h[l],h[m]))m=l;if(r<h.length&&menor(h[r],h[m]))m=r;if(m===i)break;[h[i],h[m]]=[h[m],h[i]];i=m;}}return top;}}
+
 function greedy(ini){
   if(!posible(ini))return null;
   const pq=new PQ(),padre=new Map(),k=a=>a.join("");
@@ -322,11 +531,50 @@ function greedy(ini){
   return null;
 }
 
+function aEstrella(ini){
+  if(!posible(ini))return null;
+  const pq=new PQ(),padre=new Map(),costoG=new Map(),k=a=>a.join("");
+  const kIni=k(ini),hIni=heuristica(ini);
+  costoG.set(kIni,0);
+  padre.set(kIni,null);
+  pq.push([hIni,0,ini]);
+  let explorados=0;
+  while(pq.size){
+    const [f,g,act]=pq.pop();
+    const kAct=k(act);
+    if(g>(costoG.get(kAct)??Infinity))continue;
+    explorados++;
+    if(f-g===0){
+      const camino=[];let s=kAct;
+      while(s!==null){camino.push(s.split("").map(Number));s=padre.get(s);}
+      camino.reverse();
+      return{movimientos:g,explorados,camino};
+    }
+    for(const ad of adyacentes(act)){
+      const ka=k(ad),nuevoG=g+1;
+      if(nuevoG<(costoG.get(ka)??Infinity)){
+        costoG.set(ka,nuevoG);
+        padre.set(ka,kAct);
+        pq.push([nuevoG+heuristica(ad),nuevoG,ad]);
+      }
+    }
+  }
+  return null;
+}
+
 function pintar(el,a){el.innerHTML="";a.forEach((v,i)=>{const d=document.createElement("div");d.className="tile"+(v===0?" empty":(v===META[i]?" ok":""));d.textContent=v||"";el.appendChild(d);});}
-
 const $=id=>document.getElementById(id);
-let actual=CASOS[0].estado,camino=[],paso=0,timer=null;
 
+function actualizarComparativa(est){
+  const rg=greedy(est),ra=aEstrella(est);
+  $("cmpGMov").textContent=rg?`${rg.movimientos} pasos`:"Sin solución";
+  $("cmpGExp").textContent=rg?`${rg.explorados} nodos`:"–";
+  $("cmpAMov").textContent=ra?`${ra.movimientos} pasos`:"Sin solución";
+  $("cmpAExp").textContent=ra?`${ra.explorados} nodos`:"–";
+}
+
+// --- Lógica Demo Greedy ---
+let actual=CASOS[0].estado,camino=[],paso=0,timer=null;
 function msg(t){$("msg").textContent=t||"";}
 function info(){$("stepinfo").textContent=camino.length?`Paso ${paso} de ${camino.length-1} · h = ${heuristica(camino[paso])}`:`h = ${heuristica(actual)}`;}
 function ctrls(on){["prev","next","play","slider"].forEach(i=>$(i).disabled=!on);}
@@ -335,10 +583,10 @@ function cargar(est){detener();actual=est;camino=[];paso=0;pintar($("board"),est
 function irA(p){paso=Math.max(0,Math.min(camino.length-1,p));$("slider").value=paso;pintar($("board"),camino[paso]);info();}
 
 CASOS.forEach((c,i)=>{const b=document.createElement("button");b.className="case"+(i===0?" on":"");b.innerHTML=`${c.nombre}<small>{${c.estado.join(",")}}</small>`;
-  b.onclick=()=>{document.querySelectorAll(".case").forEach(x=>x.classList.remove("on"));b.classList.add("on");cargar(c.estado);};$("cases").appendChild(b);});
+  b.onclick=()=>{document.querySelectorAll("#cases .case").forEach(x=>x.classList.remove("on"));b.classList.add("on");cargar(c.estado);};$("cases").appendChild(b);});
 
 $("run").onclick=()=>{const r=greedy(actual);if(!r){msg("Este tablero no tiene solución (número impar de inversiones).");return;}
-  camino=r.camino;$("sMov").textContent=r.movimientos;$("sExp").textContent=r.explorados;$("slider").max=camino.length-1;ctrls(true);irA(0);msg("");};
+  camino=r.camino;$("sMov").textContent=r.movimientos;$("sExp").textContent=r.explorados;$("slider").max=camino.length-1;ctrls(true);irA(0);msg("");actualizarComparativa(actual);};
 $("prev").onclick=()=>{detener();irA(paso-1);};
 $("next").onclick=()=>{detener();irA(paso+1);};
 $("slider").oninput=e=>{detener();irA(+e.target.value);};
@@ -346,18 +594,49 @@ $("play").onclick=()=>{if(timer){detener();return;}if(paso>=camino.length-1)irA(
   timer=setInterval(()=>{if(paso>=camino.length-1){detener();return;}irA(paso+1);},350);};
 $("customBtn").onclick=()=>{const v=$("customIn").value.split(/[\s,]+/).filter(Boolean).map(Number);
   if(v.length!==9||[...v].sort().join("")!=="012345678"){msg("Escribe los números del 0 al 8, sin repetir, separados por comas.");return;}
-  document.querySelectorAll(".case").forEach(x=>x.classList.remove("on"));cargar(v);};
+  document.querySelectorAll("#cases .case").forEach(x=>x.classList.remove("on"));cargar(v);};
 
-const src=$("src").textContent.replace(/^\n/,"");
+// --- Lógica Demo A* ---
+let actualA=CASOS[0].estado,caminoA=[],pasoA=0,timerA=null;
+function msgA(t){$("msgA").textContent=t||"";}
+function infoA(){$("stepinfoA").textContent=caminoA.length?`Paso ${pasoA} de ${caminoA.length-1} · g = ${pasoA}, h = ${heuristica(caminoA[pasoA])}, f = ${pasoA+heuristica(caminoA[pasoA])}`:`f = 0 + ${heuristica(actualA)} = ${heuristica(actualA)}`;}
+function ctrlsA(on){["prevA","nextA","playA","sliderA"].forEach(i=>$(i).disabled=!on);}
+function detenerA(){clearInterval(timerA);timerA=null;$("playA").textContent="▶ Reproducir";}
+function cargarA(est){detenerA();actualA=est;caminoA=[];pasoA=0;pintar($("boardA"),est);$("sMovA").textContent="–";$("sExpA").textContent="–";$("sFA").textContent=heuristica(est);ctrlsA(false);infoA();msgA(posible(est)?"":"Este tablero no tiene solución (número impar de inversiones).");actualizarComparativa(est);}
+function irAA(p){pasoA=Math.max(0,Math.min(caminoA.length-1,p));$("sliderA").value=pasoA;pintar($("boardA"),caminoA[pasoA]);infoA();}
+
+CASOS.forEach((c,i)=>{const b=document.createElement("button");b.className="case"+(i===0?" on-astar":"");b.innerHTML=`${c.nombre}<small>{${c.estado.join(",")}}</small>`;
+  b.onclick=()=>{document.querySelectorAll("#casesA .case").forEach(x=>x.classList.remove("on-astar"));b.classList.add("on-astar");cargarA(c.estado);};$("casesA").appendChild(b);});
+
+$("runA").onclick=()=>{const r=aEstrella(actualA);if(!r){msgA("Este tablero no tiene solución (número impar de inversiones).");return;}
+  caminoA=r.camino;$("sMovA").textContent=r.movimientos;$("sExpA").textContent=r.explorados;$("sliderA").max=caminoA.length-1;ctrlsA(true);irAA(0);msgA("");actualizarComparativa(actualA);};
+$("prevA").onclick=()=>{detenerA();irAA(pasoA-1);};
+$("nextA").onclick=()=>{detenerA();irAA(pasoA+1);};
+$("sliderA").oninput=e=>{detenerA();irAA(+e.target.value);};
+$("playA").onclick=()=>{if(timerA){detenerA();return;}if(pasoA>=caminoA.length-1)irAA(0);$("playA").textContent="❚❚ Pausa";
+  timerA=setInterval(()=>{if(pasoA>=caminoA.length-1){detenerA();return;}irAA(pasoA+1);},350);};
+$("customBtnA").onclick=()=>{const v=$("customInA").value.split(/[\s,]+/).filter(Boolean).map(Number);
+  if(v.length!==9||[...v].sort().join("")!=="012345678"){msgA("Escribe los números del 0 al 8, sin repetir, separados por comas.");return;}
+  document.querySelectorAll("#casesA .case").forEach(x=>x.classList.remove("on-astar"));cargarA(v);};
+
+// --- Resaltado de sintaxis para ambos bloques de código ---
 const esc=s=>s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
-const re=/(#include.*)|("(?:[^"\\]|\\.)*")|\b(int|bool|void|return|for|if|else|continue|using|namespace|while|switch|case|break|default|auto)\b|\b(vector|tuple|set|map|priority_queue|greater|std|Estado)\b|\b(\d+)\b|\b(cout|cin|endl|swap|find|abs|get|make_tuple|main|posible|heuristica|nodosadyacentes|imprimir|greedy)\b/g;
+const re=/(#include.*)|("(?:[^"\\]|\\.)*")|\b(int|bool|void|return|for|if|else|continue|using|namespace|while|switch|case|break|default|auto)\b|\b(vector|tuple|set|map|priority_queue|greater|std|Estado)\b|\b(\d+)\b|\b(cout|cin|endl|swap|find|abs|get|make_tuple|main|posible|heuristica|nodosadyacentes|imprimir|greedy|a_estrella)\b/g;
 function resaltar(line){let out="",last=0,m;re.lastIndex=0;while((m=re.exec(line))){out+=esc(line.slice(last,m.index));const cls=m[1]?"p":m[2]?"s":m[3]?"k":m[4]?"t":m[5]?"d":"f";out+=`<span class="${cls}">${esc(m[0])}</span>`;last=re.lastIndex;}return out+esc(line.slice(last));}
-$("code").innerHTML=src.split("\n").map(l=>`<span class="ln">${resaltar(l)||" "}</span>`).join("");
-$("copy").onclick=()=>{navigator.clipboard.writeText(src).then(()=>{$("copy").textContent="¡Copiado!";setTimeout(()=>$("copy").textContent="Copiar",1500);});};
-$("download").href=URL.createObjectURL(new Blob([src],{type:"text/plain"}));
+
+function bindCode(srcId,codeId,copyId,dlId){
+  const raw=$(srcId).textContent.replace(/^\n/,"");
+  $(codeId).innerHTML=raw.split("\n").map(l=>`<span class="ln">${resaltar(l)||" "}</span>`).join("");
+  $(copyId).onclick=()=>{navigator.clipboard.writeText(raw).then(()=>{$(copyId).textContent="¡Copiado!";setTimeout(()=>$(copyId).textContent="Copiar",1500);});};
+  $(dlId).href=URL.createObjectURL(new Blob([raw],{type:"text/plain"}));
+}
+
+bindCode("src","code","copy","download");
+bindCode("srcA","codeA","copyA","downloadA");
 
 pintar($("heroBoard"),[7,1,4,2,0,8,5,3,6]);
 cargar(CASOS[0].estado);
+cargarA(CASOS[0].estado);
 </script>
 </body>
 </html>
